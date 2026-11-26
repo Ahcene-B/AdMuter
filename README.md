@@ -1,5 +1,7 @@
 # Ad Muter (YouTube)
 
+[![AdMuter](docs/banner.png)](docs/screenshot.jpg)
+
 Detects ads in the YouTube Android app and, while an ad plays, does one of:
 
 1. **Mute only** – YouTube goes silent, nothing plays.
