@@ -7,13 +7,15 @@ TOOLS_DIR="${ADMUTER_TOOLS:-$HOME/.admuter-build}"
 SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
 GRADLE_VERSION="8.7"
 CMDLINE_TOOLS_URL="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-APP_ID="com.example.admuter"
+APP_ID="io.github.ahceneb.admuter"     # the app's identifier (applicationId)
+CODE_PACKAGE="com.example.admuter"     # the Kotlin package of its classes (namespace)
 
 usage() {
   cat <<USAGE
-Usage: ./build.sh             build the APK
+Usage: ./build.sh             build the APK (debug build)
+       ./build.sh --release   build a signed release APK (needs keystore.properties, see the README)
        ./build.sh --install   build, then install on a USB-connected phone
-       ./build.sh --clean     clean build (can be combined with --install)
+       ./build.sh --clean     clean build (all options can be combined)
 
 Downloads JDK 17, the Android SDK and Gradle if missing (no sudo).
 Running it accepts the Android SDK licenses on your behalf.
@@ -22,10 +24,12 @@ USAGE
 
 DO_INSTALL=0
 DO_CLEAN=0
+DO_RELEASE=0
 for arg in "$@"; do
   case "$arg" in
     --install) DO_INSTALL=1 ;;
     --clean)   DO_CLEAN=1 ;;
+    --release) DO_RELEASE=1 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)" >&2; exit 1 ;;
   esac
@@ -139,10 +143,17 @@ if (( DO_CLEAN )); then
   ./gradlew clean
 fi
 
-info "Building APK…"
-./gradlew assembleDebug
-
-APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+if (( DO_RELEASE )); then
+  [[ -f "$PROJECT_DIR/keystore.properties" ]] || die "No keystore.properties: a release build must be signed.
+  See 'Release builds' in the README (one keytool command, once)."
+  info "Building signed release APK…"
+  ./gradlew assembleRelease
+  APK="$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk"
+else
+  info "Building APK…"
+  ./gradlew assembleDebug
+  APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+fi
 [[ -f "$APK" ]] || die "Build finished but no APK found at $APK"
 cp "$APK" "$PROJECT_DIR/AdMuter.apk"
 info "Done: $PROJECT_DIR/AdMuter.apk"
@@ -158,6 +169,6 @@ if (( DO_INSTALL )); then
   fi
   info "Installing on phone…"
   adb install -r "$PROJECT_DIR/AdMuter.apk"
-  adb shell am start -n "$APP_ID/.MainActivity" >/dev/null 2>&1 || true
+  adb shell am start -n "$APP_ID/$CODE_PACKAGE.MainActivity" >/dev/null 2>&1 || true
   info "Installed. Now turn on 'Ad Muter' in Accessibility settings."
 fi
