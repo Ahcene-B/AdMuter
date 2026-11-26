@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Ad Muter</string>
+    <string name="service_label">Ad Muter – YouTube ad detection</string>
+    <string name="accessibility_description">Watches the YouTube app\'s screen for ad indicators (like the \"Skip ad\" button) so it can mute YouTube or play your own sound during ads. It only reads the YouTube app and sends nothing anywhere.</string>
+</resources>
